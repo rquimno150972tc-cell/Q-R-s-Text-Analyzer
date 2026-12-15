@@ -29,8 +29,8 @@ st.subheader("Analyzer text metric count, frequency of words and spelling with d
 
 #large area for user input incase of paragraphs
 text_input = st.text_area(
-  "Enter/paste text here."
-  height=200
+  "Enter/paste text here.",
+  height=200,
   placeholder="Type or paste sentences or paragraphs here...(e.g., Greetings to all of you! Today, I would like to share a few words.)" 
 )
 
