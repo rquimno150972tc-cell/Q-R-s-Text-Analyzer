@@ -11,6 +11,8 @@
 import streamlit as st
 import pandas as pd
 from spellchecker import SpellChecker
+from docx import Document
+from pypdf import PdfReader
 import re
 import emoji
 # Might use:
@@ -115,7 +117,7 @@ st.sidebar.markdown("""
 * **Characters:** Counts letters and special symbols (excludes spaces and emojis).
 * **Sentences:** Splits by `.`, `!`, `?`, or CJK terminators (`。`, `！`, `？`).
 * **Paragraphs:** Counts non-empty texts separated by line breaks when pressing enter.
-* **File Upload:** Supports TXT and CSV files.
+* **File Upload:** Supports TXT, CSV, DOCX, and PDF files.
 """)
 
 
@@ -125,6 +127,7 @@ st.title("WELCOME TO TEXT ANALYZER")
 st.subheader(
     "Analyze text metrics, word frequency, and spelling with different languages"
 )
+
 
 st.markdown("### ✏️ Enter Text or Upload a File")
 
@@ -136,9 +139,12 @@ with st.form(key="text_analyzer_form"):
         placeholder="Type or paste sentences or paragraphs here... (e.g., Greetings to all of you! Today, I would like to share a few words.)"
     )
 
+
+    
+#added file uploading for txt,csv,docx,pdf
     uploaded_file = st.file_uploader(
-        "Or upload a TXT or CSV file:",
-        type=["txt", "csv"],
+        "Or upload a TXT, CSV, DOCX, or PDF file:",
+        type=["txt", "csv", "docx", "pdf"],
         accept_multiple_files=False
     )
 
@@ -149,10 +155,12 @@ with st.form(key="text_analyzer_form"):
 
 
 if not analyze_button:
+
     st.info(
-        "Enter or paste your text above, or upload a TXT/CSV file, "
+        "Enter or paste your text above, or upload a TXT, CSV, DOCX, or PDF file, "
         "to generate statistics and charts."
     )
+
     st.stop()
 
 
@@ -161,10 +169,18 @@ final_text = text_input
 
 if uploaded_file is not None:
 
+    # Warn immediately if the uploaded file is 0 bytes
+    if uploaded_file.size == 0:
+        st.warning(
+            f"The uploaded file '{uploaded_file.name}' is empty. Please upload a file with text."
+        )
+        st.stop()
+
     try:
+        file_name_lower = uploaded_file.name.lower()
 
         # Read TXT file
-        if uploaded_file.name.lower().endswith(".txt"):
+        if file_name_lower.endswith(".txt"):
 
             final_text = uploaded_file.getvalue().decode(
                 "utf-8-sig",
@@ -172,20 +188,46 @@ if uploaded_file is not None:
             )
 
         # Read CSV file
-        elif uploaded_file.name.lower().endswith(".csv"):
+        elif file_name_lower.endswith(".csv"):
 
-            dataframe = pd.read_csv(
-                uploaded_file,
-                dtype=str,
-                keep_default_na=False,
-                encoding="utf-8-sig"
-            )
+            try:
+                dataframe = pd.read_csv(
+                    uploaded_file,
+                    dtype=str,
+                    keep_default_na=False,
+                    encoding="utf-8-sig"
+                )
 
-            # Combine CSV contents into readable text
+                # Combine CSV contents into readable text
+                final_text = "\n".join(
+                    " ".join(row)
+                    for row in dataframe.values.tolist()
+                )
+            except pd.errors.EmptyDataError:
+                final_text = ""
+
+        # Read DOCX (Word) file
+        elif file_name_lower.endswith(".docx"):
+
+            doc = Document(uploaded_file)
             final_text = "\n".join(
-                " ".join(row)
-                for row in dataframe.values.tolist()
+                para.text for para in doc.paragraphs
             )
+
+        # Read PDF file
+        elif file_name_lower.endswith(".pdf"):
+
+            reader = PdfReader(uploaded_file)
+            final_text = "\n".join(
+                page.extract_text() or "" for page in reader.pages
+            )
+
+        # Warn if the file has no readable text (only spaces, empty lines, or scanned images)
+        if not final_text.strip():
+            st.warning(
+                f"The uploaded file '{uploaded_file.name}' contains no readable text. Please upload a non-empty file."
+            )
+            st.stop()
 
         st.success(
             f"Successfully loaded: {uploaded_file.name}"
@@ -220,3 +262,4 @@ text_no_emoji = emoji.replace_emoji(
 # Continue your word counting, spelling checking,
 # character counting, sentence counting,
 # and paragraph counting logic below.
+
