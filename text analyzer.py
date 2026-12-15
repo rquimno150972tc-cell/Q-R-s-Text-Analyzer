@@ -15,8 +15,7 @@ from docx import Document
 from pypdf import PdfReader
 import re
 import emoji
-# Might use:
-# from collections import Counter
+from collections import Counter
 
 st.set_page_config(
     page_title="Q&R Text Analyzer",
@@ -87,12 +86,17 @@ st.sidebar.header("Text Settings⚙️")
 
 lang_options = {
     "English": "en",
-    "Tagalog": "tl",
+
     "Spanish": "es",
+
     "French": "fr",
+
     "German": "de",
+
     "Portuguese": "pt",
+
     "Italian": "it",
+    
     "Russian": "ru"
 }
 
@@ -253,13 +257,87 @@ if not final_text.strip():
 
 spell = get_spellchecker(lang_options[selected_lang])
 
-# Remove emojis so they aren't counted as symbols or words
+#remove emojis so they aren't counted as symbols or words
 text_no_emoji = emoji.replace_emoji(
     final_text,
     replace=""
 )
 
-# Continue your word counting, spelling checking,
-# character counting, sentence counting,
-# and paragraph counting logic below.
+#paragraph count
+paragraphs = [p.strip() for p in text_no_emoji.splitlines() if p.strip()]
+paragraph_count = len(paragraphs)
 
+#sentence count
+sentences = [s.strip() for s in re.split(r'[.!?。！？]+', text_no_emoji) if s.strip()]
+sentence_count = len(sentences)
+
+#character and special symbol counts
+char_count = sum(1 for ch in text_no_emoji if not ch.isspace())
+special_symbol_count = sum(1 for ch in text_no_emoji if not ch.isalnum() and not ch.isspace())
+
+#filter words
+raw_tokens = text_no_emoji.split()
+valid_words = []
+misspelled_words = set()
+highlighted_tokens = []
+
+for token in raw_tokens:
+    cleaned = re.sub(r'^[^\w]+|[^\w]+$', '', token, flags=re.UNICODE)
+    lower_word = cleaned.lower()
+
+    has_digits = any(ch.isdigit() for ch in cleaned)
+    is_roman = bool(ROMAN_NUMERAL_PATTERN.match(cleaned)) and cleaned.isupper()
+    is_curse = lower_word in CURSE_WORDS
+    is_logical_word = (
+        bool(WORD_PATTERN.match(cleaned))
+        and 1 <= len(cleaned) <= max_word_len
+        and not has_digits
+        and not is_roman
+        and not is_curse
+    )
+
+    if is_logical_word:
+        valid_words.append(lower_word)
+        if cleaned.isalpha() and lower_word in spell.unknown([lower_word]):
+            misspelled_words.add(lower_word)
+            highlighted_tokens.append(f":red-background[**{token}**]")
+        else:
+            highlighted_tokens.append(token)
+    else:
+        highlighted_tokens.append(token)
+
+word_count = len(valid_words)
+
+#metrics
+st.markdown("### Text Statistics Summary")
+col1, col2, col3, col4, col5 = st.columns(5)
+col1.metric("Word Count", word_count)
+col2.metric("Character Count", char_count)
+col3.metric("Special Symbols", special_symbol_count)
+col4.metric("Sentence Count", sentence_count)
+col5.metric("Paragraph Count", paragraph_count)
+
+st.markdown("---")
+
+#bar chart & spelling highlights
+left_col, right_col = st.columns([1.2, 1])
+
+with left_col:
+    st.subheader("Top 5 Most Frequent Words")
+    if valid_words:
+        word_counts = Counter(valid_words).most_common(5)
+        df_freq = pd.DataFrame(word_counts, columns=["Word", "Frequency"]).set_index("Word")
+        st.bar_chart(df_freq, color="#4A90E2")
+    else:
+        st.warning("No valid words found to chart after applying filtering rules.")
+
+with right_col:
+    st.subheader("Spelling & Review")
+    st.caption("Highlighted words indicate possible misspellings:")
+    st.markdown(" ".join(highlighted_tokens))
+
+    if misspelled_words:
+        with st.expander("View Spelling Suggestions"):
+            for bad_word in sorted(misspelled_words):
+                suggestion = spell.correction(bad_word)
+                st.write(f"**{bad_word}** → {suggestion if suggestion else 'No suggestion'}")
