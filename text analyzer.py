@@ -9,7 +9,9 @@
 
 import streamlit as st
 
-st.title("WELCOME TO TEXT AMALYZER")
+st.set_page_config(page_title = "Q&R Text Analyzer",page_icon = "📝", layout = "wide", initial_sidebar_state = "expanded")
+
+st.title("WELCOME TO TEXT ANALYZER")
 st.subheader("")
 st.text_input("Enter text here.")
 st.warning("Please refresh if this appears")
