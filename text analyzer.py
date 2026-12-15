@@ -8,15 +8,38 @@
 #Do not count emojis and curse words
 
 import streamlit as st
-import re
+#import re
 import pandas as pd
-from collections import Counter
-from spellchecker import SpellChecker
+#from collections import Counter
+#from spellchecker import SpellChecker
 
 st.set_page_config(page_title = "Q&R Text Analyzer",page_icon = "📝", layout = "wide", initial_sidebar_state = "expanded")
 
+#hide deploy funtion and tab group that is in streamlit
+hide_streamlit_style = """
+  <style>
+  #MainMenu {visibility: hidden;}
+  footer {visibility: hidden;}
+  header {visibility: hidden;}
+  </style>
+"""
+
 st.title("WELCOME TO TEXT ANALYZER")
-st.subheader("")
-st.text_input("Enter text here.")
+st.subheader("Analyzer text metric count, frequency of words and spelling with different language")
+
+#large area for user input incase of paragraphs
+text_input = st.text_area(
+  "Enter/paste text here."
+  height=200
+  placeholder="Type or paste sentences or paragraphs here...(e.g., Greetings to all of you! Today, I would like to share a few words.)" 
+)
+
+#Information for the user to recieve results
+#More will be added to this.
+if not text_input.strip();
+  st.info("Enter or paste your text above to generate statistics and charts.")
+  st.stop()
+
+#if text analyzer is not funtioning correctly.
 st.warning("Please refresh if this appears")
 
