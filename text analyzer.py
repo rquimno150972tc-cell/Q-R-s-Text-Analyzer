@@ -6,6 +6,8 @@
 #Try to highlight mispelling
 #Try to count paragraphs
 #Do not count emojis and curse words
+#(if the language is not on the available spellcheck langauge,  give a warning)
+#auto detects different language when the user inputs a language (optional)
 
 
 import streamlit as st
