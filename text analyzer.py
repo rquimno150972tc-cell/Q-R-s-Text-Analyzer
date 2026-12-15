@@ -36,7 +36,7 @@ text_input = st.text_area(
 
 #Information for the user to recieve results
 #More will be added to this.
-if not text_input.strip();
+if not text_input.strip():
   st.info("Enter or paste your text above to generate statistics and charts.")
   st.stop()
 
