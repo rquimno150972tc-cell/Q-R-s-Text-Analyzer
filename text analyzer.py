@@ -8,8 +8,10 @@
 #Do not count emojis and curse words
 
 import streamlit as st
-#import re
 import pandas as pd
+
+#Might use:
+#import re
 #from collections import Counter
 #from spellchecker import SpellChecker
 
@@ -33,6 +35,7 @@ text_input = st.text_area(
   height=200,
   placeholder="Type or paste sentences or paragraphs here...(e.g., Greetings to all of you! Today, I would like to share a few words.)" 
 )
+st.markdown(hide_streamlit_style, unsafe_allow_html=True)
 
 #Information for the user to recieve results
 #More will be added to this.
