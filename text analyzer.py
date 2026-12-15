@@ -10,11 +10,10 @@
 import streamlit as st
 import pandas as pd
 from spellchecker import SpellChecker
-
+import re
+import emoji
 # Might use:
-# import re
 # from collections import Counter
-from spellchecker import SpellChecker
 
 st.set_page_config(
     page_title="Q&R Text Analyzer",
@@ -51,6 +50,22 @@ header {visibility: hidden;}
 
 st.markdown(hide_streamlit_style, unsafe_allow_html=True)
 
+
+#to be used by the code or for excluding in count
+
+#ignores curse words
+CURSE_WORDS = {"damn", "hell", "crap", "shit", "fuck", "bitch", "asshole", "bastard"}
+
+#knows how to ignore numbers like IV or XXI
+ROMAN_NUMERAL_PATTERN = re.compile(
+    r"^(?=[MDCLXVI])M{0,4}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$",
+    re.IGNORECASE
+)
+
+# for words like don't or well-being.
+WORD_PATTERN = re.compile(r"^[^\W\d_]+(?:['’-][^\W\d_]+)*$", re.UNICODE)
+
+
 @st.cache_resource
 def get_spellchecker(lang_code):
     return SpellChecker(language=lang_code)
@@ -77,7 +92,6 @@ max_word_len = st.sidebar.slider("Max logical word length", 15, 45, 25)
 st.sidebar.markdown("---")
 
 #The notes in the first comments will be applied in the rules
-
 st.sidebar.markdown("""
 **Counting Rules:**
 * **Words:** Ignores numbers, Roman numerals, emojis, curse words, and words without spaces. Supports multiple languages.
@@ -123,8 +137,13 @@ if not text_input.strip():
     st.stop()
 
 
-# Analysis Warning (For Debugging)
-# Remove this when the analyzer is fully functioning.
-# st.warning("Please refresh if this appears")
+# counting and excluding nata...
+#Logic is not logicing(for checking the spelling of words))
+spell = get_spellchecker(lang_options[selected_lang])
+
+#remove emojis so they aren't counted as symbols or words
+text_no_emoji = emoji.replace_emoji(text_input, replace="")
+
+
 
 
