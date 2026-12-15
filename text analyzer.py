@@ -8,6 +8,10 @@
 #Do not count emojis and curse words
 
 import streamlit as st
+import re
+import pandas as pd
+from collections import Counter
+from spellchecker import SpellChecker
 
 st.set_page_config(page_title = "Q&R Text Analyzer",page_icon = "📝", layout = "wide", initial_sidebar_state = "expanded")
 
