@@ -7,3 +7,10 @@
 #Try to count paragraphs
 #Do not count emojis and curse words
 
+import streamlit as st
+
+st.title("WELCOME TO TEXT AMALYZER")
+st.subheader("")
+st.text_input("Enter text here.")
+st.warning("Please refresh if this appears")
+
