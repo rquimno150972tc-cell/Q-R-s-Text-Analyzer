@@ -26,6 +26,18 @@ hide_streamlit_style = """
   </style>
 """
 
+
+st.sidebar.header("Text Settings⚙️")
+
+#MIGHT ADD LANGUAGE SELECTION AND HOW MANY CHARACTERS IN A WORD WOULD BE INCLUDED IN THE COUNT
+
+st.sidebar.markdown("---")
+st.sidebar.markdown("""
+**Counting Rules:**
+""")
+
+
+
 st.title("WELCOME TO TEXT ANALYZER")
 st.subheader("Analyzer text metric count, frequency of words and spelling with different language")
 
@@ -45,4 +57,3 @@ if not text_input.strip():
 
 #if text analyzer is not funtioning correctly.
 st.warning("Please refresh if this appears")
-
