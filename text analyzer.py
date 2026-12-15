@@ -9,11 +9,12 @@
 
 import streamlit as st
 import pandas as pd
+from spellchecker import SpellChecker
 
 # Might use:
 # import re
 # from collections import Counter
-# from spellchecker import SpellChecker
+from spellchecker import SpellChecker
 
 st.set_page_config(
     page_title="Q&R Text Analyzer",
@@ -28,6 +29,11 @@ hide_streamlit_style = """
 #MainMenu {visibility: hidden;}
 footer {visibility: hidden;}
 header {visibility: hidden;}
+
+/* Keep ONLY the reopen sidebar arrow visible since I found out I couldnt open the sidebar after closing it*/
+[data-testid="stExpandSidebarButton"] {
+    visibility: visible !important;
+}
 
 /* Purple/Violet text area focus border */
 .stTextArea textarea:focus {
@@ -45,16 +51,41 @@ header {visibility: hidden;}
 
 st.markdown(hide_streamlit_style, unsafe_allow_html=True)
 
+@st.cache_resource
+def get_spellchecker(lang_code):
+    return SpellChecker(language=lang_code)
 
 # Sidebar Settings
-st.sidebar.header("Text Settings⚙️")
+# Might add maximum word length THAT is selected to be included in the count word in settings
 
-# Might add language selection and maximum word length settings
+st.sidebar.header("Text Settings⚙️")
+lang_options = {
+    "English": "en",
+    "Tagalog": "tl",
+    "Spanish": "es",
+    "French": "fr",
+    "German": "de",
+    "Portuguese": "pt",
+    "Italian": "it",
+    "Russian": "ru"
+}
+selected_lang = st.sidebar.selectbox("Spellcheck Language", list(lang_options.keys()))
+
+#temporary addition for now.
+max_word_len = st.sidebar.slider("Max logical word length", 15, 45, 25)
 
 st.sidebar.markdown("---")
+
+#The notes in the first comments will be applied in the rules
+
 st.sidebar.markdown("""
 **Counting Rules:**
+* **Words:** Ignores numbers, Roman numerals, emojis, curse words, and words without spaces. Supports multiple languages.
+* **Characters:** Counts letters and special symbols (excludes spaces and emojis).
+* **Sentences:** Splits by `.`, `!`, `?`, or CJK terminators (`。`, `！`, `？`).
+* **Paragraphs:** Counts non-empty texts separated by line breaks when pressing enter.
 """)
+
 
 
 # Main interface
@@ -95,3 +126,5 @@ if not text_input.strip():
 # Analysis Warning (For Debugging)
 # Remove this when the analyzer is fully functioning.
 # st.warning("Please refresh if this appears")
+
+
