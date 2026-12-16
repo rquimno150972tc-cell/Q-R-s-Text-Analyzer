@@ -55,6 +55,95 @@ header {visibility: hidden;}
 .stTextArea textarea {
     caret-color: #8A2BE2 !important;
 }
+
+/* Overall page background and typography */
+.stApp {
+    background: linear-gradient(135deg, #f8f7ff 0%, #f2f6ff 55%, #fbf8ff 100%);
+    color: #25213a;
+}
+.block-container {
+    padding-top: 2.2rem;
+    padding-bottom: 3rem;
+    max-width: 1450px;
+}
+h1, h2, h3 {
+    color: #35205f !important;
+    letter-spacing: -0.4px;
+}
+h1 {
+    font-weight: 800 !important;
+}
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #f0eaff 0%, #f8f5ff 100%);
+    border-right: 1px solid #e2d8fb;
+}
+[data-testid="stSidebar"] h2 {
+    color: #4b2785 !important;
+}
+
+/* Input fields */
+.stTextArea textarea, .stTextInput input,
+[data-testid="stFileUploader"] section {
+    border: 1px solid #d9cafa !important;
+    border-radius: 12px !important;
+    background: #ffffff !important;
+}
+.stTextArea textarea:focus {
+    border: 2px solid #8A2BE2 !important;
+    box-shadow: 0 0 0 3px rgba(138, 43, 226, 0.14) !important;
+}
+div[data-baseweb="select"] > div {
+    border-radius: 10px;
+    border-color: #d9cafa;
+}
+
+/* Buttons */
+.stButton > button, .stFormSubmitButton > button {
+    border: 0 !important;
+    border-radius: 11px !important;
+    background: linear-gradient(90deg, #7041c6, #9464df) !important;
+    color: white !important;
+    font-weight: 700 !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 4px 12px rgba(91, 55, 160, 0.18);
+}
+.stButton > button:hover, .stFormSubmitButton > button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 7px 16px rgba(91, 55, 160, 0.25);
+}
+
+/* Metric cards */
+[data-testid="stMetric"] {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid #e6ddf7;
+    border-radius: 15px;
+    padding: 16px 14px;
+    box-shadow: 0 5px 18px rgba(63, 40, 105, 0.06);
+}
+[data-testid="stMetricLabel"] {
+    color: #6c5a8e !important;
+    font-weight: 650;
+}
+[data-testid="stMetricValue"] {
+    color: #4b2785 !important;
+    font-weight: 800;
+}
+
+/* Expanders, alerts, and charts */
+[data-testid="stExpander"] {
+    border: 1px solid #e3d9f5;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.72);
+}
+[data-testid="stAlert"] {
+    border-radius: 12px;
+}
+[data-testid="stPlotlyChart"], [data-testid="stVegaLiteChart"] {
+    border-radius: 14px;
+}
+hr {
+    border-color: #e5dcf4 !important;
+}
 </style>
 """
 
@@ -140,17 +229,81 @@ def get_history():
     return records
 
 
+def delete_history(history_id):
+    """Delete one saved analysis using its unique database ID."""
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM history WHERE id = ?", (history_id,))
+    conn.commit()
+    conn.close()
+
+
+def delete_all_history():
+    """Delete every saved analysis from the history table."""
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM history")
+    conn.commit()
+    conn.close()
+
+
 def display_history():
     with st.sidebar.expander("📚 Previous Analysis History"):
 
         history_records = get_history()
 
         if history_records:
-            for record in history_records:
+            # Separate control for clearing the entire history.
+            if st.button(
+                "🗑️ Delete All History",
+                key="delete_all_history_button",
+                use_container_width=True
+            ):
+                st.session_state["confirm_delete_all_history"] = True
 
+            # Require confirmation before permanently clearing all records.
+            if st.session_state.get("confirm_delete_all_history", False):
+                st.warning("Are you sure you want to permanently delete all saved history?")
+                confirm_col, cancel_col = st.columns(2)
+
+                with confirm_col:
+                    if st.button(
+                        "Yes, Delete All",
+                        key="confirm_delete_all_history_button",
+                        type="primary",
+                        use_container_width=True
+                    ):
+                        delete_all_history()
+                        st.session_state["confirm_delete_all_history"] = False
+                        st.success("All analysis history has been deleted.")
+                        st.rerun()
+
+                with cancel_col:
+                    if st.button(
+                        "Cancel",
+                        key="cancel_delete_all_history_button",
+                        use_container_width=True
+                    ):
+                        st.session_state["confirm_delete_all_history"] = False
+                        st.rerun()
+
+            st.markdown("---")
+
+            for record in history_records:
                 history_id, history_text, history_language, history_file, history_date = record
 
-                st.markdown(f"**{history_date}**")
+                date_col, delete_col = st.columns([5, 1], vertical_alignment="center")
+                with date_col:
+                    st.markdown(f"**{history_date}**")
+                with delete_col:
+                    if st.button(
+                        "🗑️",
+                        key=f"delete_history_{history_id}",
+                        help="Delete this saved analysis"
+                    ):
+                        delete_history(history_id)
+                        st.rerun()
+
                 st.caption(f"File: {history_file}")
                 st.caption(f"Language: {history_language}")
 
@@ -166,6 +319,7 @@ def display_history():
 
         else:
             st.info("No previous analysis history found.")
+            st.session_state["confirm_delete_all_history"] = False
 
 
 create_history_table()
@@ -221,7 +375,11 @@ def check_language(text, selected_language):
 # Sidebar Settings
 # Might add maximum word length THAT is selected to be included in the count word in settings
 
-st.sidebar.header("Text Settings⚙️")
+# Settings title with a celebration button immediately beside it
+settings_title_col, balloon_col = st.sidebar.columns([5, 1], vertical_alignment="center")
+settings_title_col.header("Text Settings ⚙️")
+if balloon_col.button("🎈", help="Celebrate with balloons!"):
+    st.balloons()
 
 lang_options = {
     "English": "en",
@@ -440,8 +598,35 @@ text_no_emoji = emoji.replace_emoji(
     replace=""
 )
 
-#paragraph count
-paragraphs = [p.strip() for p in text_no_emoji.splitlines() if p.strip()]
+# Paragraph count
+# A paragraph must contain at least 3 sentences.
+# Blank lines separate paragraphs; consecutive lines without a blank line
+# are treated as part of the same paragraph.
+paragraphs = [
+    p.strip()
+    for p in re.split(r"\n\s*\n+", text_no_emoji.strip())
+    if p.strip()
+]
+
+paragraph_count = 0
+
+for paragraph in paragraphs:
+    paragraph_sentences = [
+        sentence.strip()
+        for sentence in re.split(r"[.!?。！？]+", paragraph)
+        if sentence.strip()
+    ]
+
+    if len(paragraph_sentences) >= 3:
+        paragraph_count += 1
+# A paragraph is a block of text separated from the next paragraph
+# by one or more blank lines. Multiple sentences on the same line
+# (or on consecutive lines without a blank line) count as ONE paragraph.
+paragraphs = [
+    p.strip()
+    for p in re.split(r"\n\s*\n+", text_no_emoji.strip())
+    if p.strip()
+]
 paragraph_count = len(paragraphs)
 
 #sentence count
@@ -480,6 +665,20 @@ for token in raw_tokens:
             highlighted_tokens.append(f":red-background[**{token}**]")
         else:
             highlighted_tokens.append(token)
+    elif is_curse:
+        # Show excluded curse words in Spelling & Review with strikethrough.
+        # Keep any punctuation attached to the original word.
+        word_start = token.find(cleaned)
+        if word_start != -1:
+            word_end = word_start + len(cleaned)
+            crossed_out_token = (
+                token[:word_start]
+                + f"~~{cleaned}~~"
+                + token[word_end:]
+            )
+            highlighted_tokens.append(crossed_out_token)
+        else:
+            highlighted_tokens.append(f"~~{token}~~")
     else:
         highlighted_tokens.append(token)
 
