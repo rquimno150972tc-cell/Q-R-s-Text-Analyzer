@@ -6,8 +6,8 @@
 #Try to highlight mispelling
 #Try to count paragraphs
 #Do not count emojis and curse words
-#(if the language is not on the available spellcheck langauge,  give a warning)
-#auto detects different language when the user inputs a language (optional)
+#fix paragraph counter and sentence counter when counting a singular word or a few words that dont count as a sentence or a paragraph
+
 
 import streamlit as st
 import pandas as pd
@@ -17,6 +17,9 @@ from pypdf import PdfReader
 import re
 import emoji
 from collections import Counter
+import os
+import sqlite3
+from datetime import datetime
 
 st.set_page_config(
     page_title="Q&R Text Analyzer",
@@ -24,6 +27,10 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+
+# Data Storage
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATABASE = os.path.join(BASE_DIR, "text_history.db")
 
 # Hide deploy function and tab group in Streamlit and Customize text area focus color to purple/violet
 hide_streamlit_style = """
@@ -80,6 +87,137 @@ def get_spellchecker(lang_code):
     return SpellChecker(language=lang_code)
 
 
+# Data Storage
+def create_history_table():
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            input_text TEXT,
+            language TEXT,
+            file_name TEXT,
+            date_time TEXT
+        )
+    """)
+
+    conn.commit()
+    conn.close()
+
+
+def save_history(text, language, file_name):
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        INSERT INTO history (input_text, language, file_name, date_time)
+        VALUES (?, ?, ?, ?)
+    """, (
+        text,
+        language,
+        file_name,
+        datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    ))
+
+    conn.commit()
+    conn.close()
+
+
+def get_history():
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT id, input_text, language, file_name, date_time
+        FROM history
+        ORDER BY id DESC
+    """)
+
+    records = cursor.fetchall()
+    conn.close()
+
+    return records
+
+
+def display_history():
+    with st.sidebar.expander("📚 Previous Analysis History"):
+
+        history_records = get_history()
+
+        if history_records:
+            for record in history_records:
+
+                history_id, history_text, history_language, history_file, history_date = record
+
+                st.markdown(f"**{history_date}**")
+                st.caption(f"File: {history_file}")
+                st.caption(f"Language: {history_language}")
+
+                st.text_area(
+                    "Previous Input:",
+                    value=history_text,
+                    height=120,
+                    disabled=True,
+                    key=f"history_{history_id}"
+                )
+
+                st.markdown("---")
+
+        else:
+            st.info("No previous analysis history found.")
+
+
+create_history_table()
+
+
+#language Detection
+@st.cache_resource
+def get_language_spellcheckers():
+    spellcheckers = {}
+
+    for language in ["en", "es", "fr", "de", "pt", "it", "ru"]:
+        try:
+            spellcheckers[language] = SpellChecker(language=language)
+        except (ValueError, OSError):
+            pass
+
+    return spellcheckers
+
+
+def check_language(text, selected_language):
+    words = re.findall(r"[^\W\d_]+", text.lower(), flags=re.UNICODE)
+
+    if len(words) < 5:
+        return None
+
+    spellcheckers = get_language_spellcheckers()
+
+    if selected_language not in spellcheckers:
+        return None
+
+    scores = {}
+
+    for language, spell in spellcheckers.items():
+        correct_words = sum(1 for word in words if word in spell)
+        scores[language] = correct_words / len(words)
+
+    if not scores:
+        return None
+
+    highest_score = max(scores.values())
+
+    if highest_score < 0.35:
+        return None
+
+    best_languages = [
+        language for language, score in scores.items()
+        if score == highest_score
+    ]
+
+    return selected_language in best_languages
+
+
 # Sidebar Settings
 # Might add maximum word length THAT is selected to be included in the count word in settings
 
@@ -97,7 +235,7 @@ lang_options = {
     "Portuguese": "pt",
 
     "Italian": "it",
-    
+
     "Russian": "ru"
 }
 
@@ -166,6 +304,7 @@ if not analyze_button:
         "to generate statistics and charts."
     )
 
+    display_history()
     st.stop()
 
 
@@ -251,6 +390,43 @@ if not final_text.strip():
     )
 
     st.stop()
+
+
+# Language Detection
+is_correct_lang = check_language(
+    final_text,
+    lang_options[selected_lang]
+)
+
+if is_correct_lang is False:
+    st.warning(
+        "Language Mismatch! Your text does not appear to match "
+        "the language selected in the settings."
+    )
+    st.stop()
+
+elif is_correct_lang is None:
+    st.warning(
+        "Unable to determine the language. Please enter more text "
+        "or check your selected language."
+    )
+    st.stop()
+
+
+# Save analyzed text to history
+if uploaded_file is not None:
+    file_name = uploaded_file.name
+else:
+    file_name = "Typed Text"
+
+save_history(
+    final_text,
+    selected_lang,
+    file_name
+)
+
+# Show updated history
+display_history()
 
 
 # Counting and excluding
