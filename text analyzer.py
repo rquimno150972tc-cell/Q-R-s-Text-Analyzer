@@ -11,15 +11,17 @@
 
 import streamlit as st
 import pandas as pd
-from spellchecker import SpellChecker
-from docx import Document
-from pypdf import PdfReader
+
 import re
-import emoji
-from collections import Counter
 import os
 import sqlite3
 from datetime import datetime
+from collections import Counter
+
+from spellchecker import SpellChecker
+from docx import Document
+from pypdf import PdfReader
+import emoji
 
 st.set_page_config(
     page_title="Q&R Text Analyzer",
