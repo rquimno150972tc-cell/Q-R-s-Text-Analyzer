@@ -9,7 +9,6 @@
 #(if the language is not on the available spellcheck langauge,  give a warning)
 #auto detects different language when the user inputs a language (optional)
 
-
 import streamlit as st
 import pandas as pd
 from spellchecker import SpellChecker
