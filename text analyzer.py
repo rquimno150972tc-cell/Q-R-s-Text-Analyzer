@@ -372,10 +372,7 @@ def check_language(text, selected_language):
     return selected_language in best_languages
 
 
-# Sidebar Settings
-# Might add maximum word length THAT is selected to be included in the count word in settings
-
-# Settings title with a celebration button immediately beside it
+# Sidebar Settings with a celebration button immediately beside it
 settings_title_col, balloon_col = st.sidebar.columns([5, 1], vertical_alignment="center")
 settings_title_col.header("Text Settings ⚙️")
 if balloon_col.button("🎈", help="Celebrate with balloons!"):
@@ -600,7 +597,7 @@ text_no_emoji = emoji.replace_emoji(
 
 # Paragraph count
 # A paragraph must contain at least 3 sentences.
-# Blank lines separate paragraphs; consecutive lines without a blank line
+# Blank lines separate paragraphs. Consecutive lines without a blank line
 # are treated as part of the same paragraph.
 paragraphs = [
     p.strip()
@@ -619,6 +616,7 @@ for paragraph in paragraphs:
 
     if len(paragraph_sentences) >= 3:
         paragraph_count += 1
+        
 # A paragraph is a block of text separated from the next paragraph
 # by one or more blank lines. Multiple sentences on the same line
 # (or on consecutive lines without a blank line) count as ONE paragraph.
