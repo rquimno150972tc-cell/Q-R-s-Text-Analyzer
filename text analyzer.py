@@ -11,17 +11,15 @@
 
 import streamlit as st
 import pandas as pd
-
-import re
-import os
-import sqlite3
-from datetime import datetime
-from collections import Counter
-
 from spellchecker import SpellChecker
 from docx import Document
 from pypdf import PdfReader
+import re
 import emoji
+from collections import Counter
+import os
+import sqlite3
+from datetime import datetime
 
 st.set_page_config(
     page_title="Q&R Text Analyzer",
@@ -374,7 +372,10 @@ def check_language(text, selected_language):
     return selected_language in best_languages
 
 
-# Sidebar Settings with a celebration button immediately beside it
+# Sidebar Settings
+# Might add maximum word length THAT is selected to be included in the count word in settings
+
+# Settings title with a celebration button immediately beside it
 settings_title_col, balloon_col = st.sidebar.columns([5, 1], vertical_alignment="center")
 settings_title_col.header("Text Settings ⚙️")
 if balloon_col.button("🎈", help="Celebrate with balloons!"):
@@ -439,8 +440,6 @@ with st.form(key="text_analyzer_form"):
         placeholder="Type or paste sentences or paragraphs here... (e.g., Greetings to all of you! Today, I would like to share a few words.)"
     )
 
-
-    
 #added file uploading for txt,csv,docx,pdf
     uploaded_file = st.file_uploader(
         "Or upload a TXT, CSV, DOCX, or PDF file:",
@@ -585,7 +584,6 @@ save_history(
 # Show updated history
 display_history()
 
-
 # Counting and excluding
 # Logic for checking spelling of words
 
@@ -598,13 +596,13 @@ text_no_emoji = emoji.replace_emoji(
 )
 
 # Paragraph count
-# A paragraph must contain at least 3 sentences.
-# Blank lines separate paragraphs. Consecutive lines without a blank line
-# are treated as part of the same paragraph.
+# Each non-empty line is treated as a separate paragraph.
+# A line qualifies as paragraph only if it contains at least 3 sentences.
+# This supports pasted essays that separate paragraphs with a single Enter.
 paragraphs = [
-    p.strip()
-    for p in re.split(r"\n\s*\n+", text_no_emoji.strip())
-    if p.strip()
+    line.strip()
+    for line in text_no_emoji.splitlines()
+    if line.strip()
 ]
 
 paragraph_count = 0
@@ -618,17 +616,6 @@ for paragraph in paragraphs:
 
     if len(paragraph_sentences) >= 3:
         paragraph_count += 1
-        
-# A paragraph is a block of text separated from the next paragraph
-# by one or more blank lines. Multiple sentences on the same line
-# (or on consecutive lines without a blank line) count as ONE paragraph.
-paragraphs = [
-    p.strip()
-    for p in re.split(r"\n\s*\n+", text_no_emoji.strip())
-    if p.strip()
-]
-paragraph_count = len(paragraphs)
-
 #sentence count
 sentences = [s.strip() for s in re.split(r'[.!?。！？]+', text_no_emoji) if s.strip()]
 sentence_count = len(sentences)
@@ -712,6 +699,11 @@ with right_col:
     st.caption("Highlighted words indicate possible misspellings:")
     st.markdown(" ".join(highlighted_tokens))
 
+    if misspelled_words:
+        with st.expander("View Spelling Suggestions"):
+            for bad_word in sorted(misspelled_words):
+                suggestion = spell.correction(bad_word)
+                st.write(f"**{bad_word}** → {suggestion if suggestion else 'No suggestion'}")
     if misspelled_words:
         with st.expander("View Spelling Suggestions"):
             for bad_word in sorted(misspelled_words):
