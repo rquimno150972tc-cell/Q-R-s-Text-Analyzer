@@ -8,7 +8,6 @@
 #Do not count emojis and curse words
 #fix paragraph counter and sentence counter when counting a singular word or a few words that dont count as a sentence or a paragraph
 
-
 import streamlit as st
 import pandas as pd
 
@@ -153,7 +152,6 @@ st.markdown(hide_streamlit_style, unsafe_allow_html=True)
 
 
 # To be used by the code or for excluding in count
-
 # Ignores curse words
 CURSE_WORDS = {
     "damn", "hell", "crap", "shit",
@@ -404,7 +402,6 @@ selected_lang = st.sidebar.selectbox(
     list(lang_options.keys())
 )
 
-# Temporary addition for now.
 max_word_len = st.sidebar.slider(
     "Max logical word length",
     15, 45, 25
